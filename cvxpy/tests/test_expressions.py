@@ -1233,6 +1233,36 @@ class TestExpressions(BaseTest):
         self.assertEqual(expr.shape, (1, 2))
         self.assertItemsAlmostEqual(expr.value, [1, 2])
 
+    def test_empty_selection_value(self) -> None:
+        """Test the value of an expression with a zero-length axis.
+
+        Selects no rows (or no columns) of a matrix variable with a value,
+        then checks that the value keeps the expression's shape and that
+        atoms built on it give the same results as NumPy on the same data.
+        """
+        X = Variable((3, 4))
+        A = np.arange(12.0).reshape(3, 4)
+        X.value = A
+        mask = np.zeros(3, dtype=bool)
+
+        for expr, expected in [
+            (X[mask], A[mask]),
+            (X[1:1, :], A[1:1, :]),
+            (X[:, 2:2], A[:, 2:2]),
+            (X[mask].T, A[mask].T),
+        ]:
+            self.assertEqual(expr.value.shape, expected.shape)
+
+        expr = cp.sum(X[mask], axis=0)
+        self.assertEqual(expr.value.shape, (4,))
+        self.assertItemsAlmostEqual(expr.value, np.zeros(4))
+
+        expr = cp.vstack([X[mask], X])
+        self.assertItemsAlmostEqual(expr.value, A)
+
+        expr = cp.hstack([X[:, :0], X])
+        self.assertItemsAlmostEqual(expr.value, A)
+
     def test_out_of_bounds(self) -> None:
         """Test out of bounds indices.
         """

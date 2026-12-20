@@ -471,7 +471,7 @@ class Atom(Expression):
     def _value_impl(self) -> ExpressionValue | None:
         # shapes with 0's dropped in presolve.
         if 0 in self.shape:
-            result = np.array([])
+            result = np.zeros(self.shape)
         else:
             arg_values = []
             for arg in self.args:
